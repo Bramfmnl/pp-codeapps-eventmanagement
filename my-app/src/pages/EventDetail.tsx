@@ -1,4 +1,4 @@
-import { ArrowLeft, Calendar, CheckCircle2, Edit2, MapPin, Plus, QrCode, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Calendar, CheckCircle2, Edit2, MapPin, Plus, QrCode, ScanLine, Trash2, Users } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import QRCode from 'react-qr-code'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -267,6 +267,9 @@ export function EventDetail() {
                 )}
               </div>
               <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => navigate(`/scan?eventId=${id}`)}>
+                  <ScanLine className="mr-1.5 size-3.5" /> Scan
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
                   <Edit2 className="mr-1.5 size-3.5" /> Edit
                 </Button>
@@ -399,9 +402,22 @@ export function EventDetail() {
                         </p>
                       )}
                     </div>
-                    <div className="text-right text-sm text-muted-foreground">
-                      {session.vibe_speakername && <p>{session.vibe_speakername}</p>}
-                      {session.vibe_max_attendees && <p>{session.vibe_max_attendees} seats</p>}
+                    <div className="flex items-center gap-2 text-right text-sm text-muted-foreground">
+                      <div>
+                        {session.vibe_speakername && <p>{session.vibe_speakername}</p>}
+                        {session.vibe_max_attendees && <p>{session.vibe_max_attendees} seats</p>}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title="Scan check-in for this session"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          navigate(`/scan?sessionId=${session.vibe_sessionid}`)
+                        }}
+                      >
+                        <ScanLine className="size-4" />
+                      </Button>
                     </div>
                   </div>
                 ))}

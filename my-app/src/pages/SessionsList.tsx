@@ -1,4 +1,4 @@
-import { ClipboardList, Search } from 'lucide-react'
+import { ClipboardList, ScanLine, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -121,6 +121,19 @@ export function SessionsList() {
                     <p>{eventName}</p>
                     <p>{formatDateTime(session.vibe_start_time)}</p>
                     <p>{session.vibe_roomname ?? 'Room TBD'}</p>
+                    <div className="flex justify-end pt-1">
+                      <button
+                        type="button"
+                        title="Scan check-in for this session"
+                        className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          navigate(`/scan?sessionId=${session.vibe_sessionid}`)
+                        }}
+                      >
+                        <ScanLine className="size-3.5" /> Scan
+                      </button>
+                    </div>
                   </CardContent>
                 </Card>
               )
@@ -137,6 +150,7 @@ export function SessionsList() {
                   {enabledColumns.has('end_time') && <TableHead className="px-4">End Time</TableHead>}
                   {enabledColumns.has('room') && <TableHead className="px-4">Room</TableHead>}
                   {enabledColumns.has('max_attendees') && <TableHead className="px-4">Max Attendees</TableHead>}
+                  <TableHead className="w-12 px-2" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -159,6 +173,16 @@ export function SessionsList() {
                       {enabledColumns.has('end_time') && <TableCell className="px-4">{formatDateTime(session.vibe_end_time)}</TableCell>}
                       {enabledColumns.has('room') && <TableCell className="px-4">{session.vibe_roomname ?? '—'}</TableCell>}
                       {enabledColumns.has('max_attendees') && <TableCell className="px-4">{session.vibe_max_attendees ?? '—'}</TableCell>}
+                      <TableCell className="px-2 text-right">
+                        <button
+                          type="button"
+                          title="Scan check-in"
+                          className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          onClick={(e) => { e.stopPropagation(); navigate(`/scan?sessionId=${session.vibe_sessionid}`) }}
+                        >
+                          <ScanLine className="size-4" />
+                        </button>
+                      </TableCell>
                     </TableRow>
                   )
                 })}

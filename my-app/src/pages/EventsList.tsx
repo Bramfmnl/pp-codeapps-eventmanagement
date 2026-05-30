@@ -1,4 +1,4 @@
-import { Calendar, Plus } from 'lucide-react'
+import { Calendar, Plus, ScanLine } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -174,6 +174,7 @@ export function EventsList() {
                   {enabledColumns.has('end_date') && <TableHead className="px-4">End Date</TableHead>}
                   {enabledColumns.has('venue') && <TableHead className="px-4">Venue</TableHead>}
                   {enabledColumns.has('max_attendees') && <TableHead className="px-4">Max Attendees</TableHead>}
+                  <TableHead className="w-12 px-2" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -189,6 +190,16 @@ export function EventsList() {
                     {enabledColumns.has('end_date') && <TableCell className="px-4">{formatDate(event.vibe_end_date)}</TableCell>}
                     {enabledColumns.has('venue') && <TableCell className="px-4">{event.vibe_venuename ?? '—'}</TableCell>}
                     {enabledColumns.has('max_attendees') && <TableCell className="px-4">{event.vibe_max_attendees ?? '—'}</TableCell>}
+                    <TableCell className="px-2 text-right">
+                      <button
+                        type="button"
+                        title="Scan check-in"
+                        className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/scan?eventId=${event.vibe_eventid}`) }}
+                      >
+                        <ScanLine className="size-4" />
+                      </button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

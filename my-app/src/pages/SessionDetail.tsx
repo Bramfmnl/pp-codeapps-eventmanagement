@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Clock, MapPin, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Clock, MapPin, Pencil, Plus, ScanLine, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -232,9 +232,14 @@ export function SessionDetail() {
               )}
               {session.vibe_eventname && <p className="text-muted-foreground">{session.vibe_eventname}</p>}
             </div>
-            <Button variant="outline" size="sm" onClick={openEdit}>
-              <Pencil className="mr-2 size-4" /> Edit
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => navigate(`/scan?sessionId=${sessionId}`)}>
+                <ScanLine className="mr-2 size-4" /> Scan
+              </Button>
+              <Button variant="outline" size="sm" onClick={openEdit}>
+                <Pencil className="mr-2 size-4" /> Edit
+              </Button>
+            </div>
           </div>
         </div>
 

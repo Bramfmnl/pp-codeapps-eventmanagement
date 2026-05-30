@@ -1,7 +1,7 @@
-import { Calendar, MapPin, Users } from 'lucide-react'
+import { Calendar, MapPin, ScanLine, Users } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CategoryBadge } from '@/components/shared/CategoryBadge'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { Vibe_events } from '@/generated/models/Vibe_eventsModel'
@@ -13,6 +13,7 @@ interface EventCardProps {
 }
 
 export function EventCard({ event }: EventCardProps) {
+  const navigate = useNavigate()
   const [imageUrl, setImageUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -60,6 +61,20 @@ export function EventCard({ event }: EventCardProps) {
                 <span>Max {event.vibe_max_attendees}</span>
               </div>
             )}
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                title="Scan check-in for this event"
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  navigate(`/scan?eventId=${event.vibe_eventid}`)
+                }}
+              >
+                <ScanLine className="size-3.5" /> Scan
+              </button>
+            </div>
           </CardContent>
         </Card>
       </Link>
