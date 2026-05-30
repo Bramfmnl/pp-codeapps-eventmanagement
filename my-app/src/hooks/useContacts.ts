@@ -97,9 +97,16 @@ export function useContact(id: string | undefined) {
     }
   }, [id])
 
+  const update = useCallback(async (fields: Partial<Omit<ContactsBase, 'address1_addressid'>>) => {
+    if (!id) return { success: false as const, error: 'No contact id' }
+    const result = await ContactsService.update(id, fields)
+    if (result.success) await refetch()
+    return result
+  }, [id, refetch])
+
   useEffect(() => {
     void refetch()
   }, [refetch])
 
-  return { contact, isLoading, error, refetch }
+  return { contact, isLoading, error, refetch, update }
 }

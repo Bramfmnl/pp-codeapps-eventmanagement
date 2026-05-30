@@ -1,15 +1,29 @@
 import { Activity, BarChart3, Calendar, MapPin, Users, Zap } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { EventCard } from '@/components/events/EventCard'
 import { PageTransition } from '@/components/shared/PageTransition'
 import { StatsCard } from '@/components/shared/StatsCard'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useContacts } from '@/hooks/useContacts'
 import { useEvents } from '@/hooks/useEvents'
 import { useRegistrations } from '@/hooks/useRegistrations'
 import { useSessions } from '@/hooks/useSessions'
 import { useVenues } from '@/hooks/useVenues'
+
+function buildChartData(items: Array<{ name: string | undefined }>) {
+  const counts = new Map<string, number>()
+
+  items.forEach((item) => {
+    const name = item.name?.trim() || 'Unknown'
+    counts.set(name, (counts.get(name) ?? 0) + 1)
+  })
+
+  return Array.from(counts, ([name, count]) => ({ name, count }))
+}
 
 export function Dashboard() {
   const { events, isLoading: eventsLoading } = useEvents()
@@ -26,6 +40,14 @@ export function Dashboard() {
 
   const recentRegistrations = registrations.slice(0, 5)
 
+  const registrationsByEvent = useMemo(() => buildChartData(
+    registrations.map((registration) => ({ name: registration.vibe_eventname })),
+  ), [registrations])
+
+  const sessionsByEvent = useMemo(() => buildChartData(
+    sessions.map((session) => ({ name: session.vibe_eventname })),
+  ), [sessions])
+
   return (
     <PageTransition>
       <div className="space-y-8">
@@ -39,12 +61,60 @@ export function Dashboard() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <StatsCard title="Events" value={events.length} icon={<Calendar className="size-6" />} />
-          <StatsCard title="Upcoming" value={upcoming.length} icon={<Zap className="size-6" />} />
-          <StatsCard title="Sessions" value={sessions.length} icon={<BarChart3 className="size-6" />} />
-          <StatsCard title="Registrations" value={registrations.length} icon={<Activity className="size-6" />} />
-          <StatsCard title="Venues" value={venues.length} icon={<MapPin className="size-6" />} />
-          <StatsCard title="Contacts" value={contacts.length} icon={<Users className="size-6" />} />
+          <StatsCard title="Events" value={events.length} icon={<Calendar className="size-6" />} href="/events" />
+          <StatsCard title="Upcoming" value={upcoming.length} icon={<Zap className="size-6" />} href="/events?scope=upcoming" />
+          <StatsCard title="Sessions" value={sessions.length} icon={<BarChart3 className="size-6" />} href="/sessions" />
+          <StatsCard title="Registrations" value={registrations.length} icon={<Activity className="size-6" />} href="/registrations" />
+          <StatsCard title="Venues" value={venues.length} icon={<MapPin className="size-6" />} href="/venues" />
+          <StatsCard title="Contacts" value={contacts.length} icon={<Users className="size-6" />} href="/contacts" />
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Registrations by Event</CardTitle>
+            </CardHeader>
+            <CardContent className="h-80">
+              {registrationsByEvent.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  No registration data available.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={registrationsByEvent} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                    <XAxis dataKey="name" className="text-muted-foreground" tickLine={false} axisLine={false} />
+                    <YAxis className="text-muted-foreground" tickLine={false} axisLine={false} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="count" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Sessions Timeline</CardTitle>
+            </CardHeader>
+            <CardContent className="h-80">
+              {sessionsByEvent.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  No session data available.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={sessionsByEvent} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                    <XAxis dataKey="name" className="text-muted-foreground" tickLine={false} axisLine={false} />
+                    <YAxis className="text-muted-foreground" tickLine={false} axisLine={false} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="count" fill="#0f766e" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         <div>

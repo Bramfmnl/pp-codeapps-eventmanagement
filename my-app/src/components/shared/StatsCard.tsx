@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
@@ -8,13 +9,14 @@ interface StatsCardProps {
   description?: string
   icon?: ReactNode
   className?: string
+  href?: string
 }
 
-export function StatsCard({ title, value, description, icon, className }: StatsCardProps) {
-  return (
-    <Card className={cn(className)}>
+export function StatsCard({ title, value, description, icon, className, href }: StatsCardProps) {
+  const content = (
+    <Card className={cn(href && 'h-full transition-shadow hover:shadow-md', className)}>
       <CardContent className="p-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
             <p className="mt-1 text-2xl font-bold">{value}</p>
@@ -25,4 +27,10 @@ export function StatsCard({ title, value, description, icon, className }: StatsC
       </CardContent>
     </Card>
   )
+
+  if (href) {
+    return <Link to={href} className="block">{content}</Link>
+  }
+
+  return content
 }

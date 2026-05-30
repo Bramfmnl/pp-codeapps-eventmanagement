@@ -100,9 +100,16 @@ export function useSession(id: string | undefined) {
     }
   }, [id])
 
+  const update = useCallback(async (fields: Partial<Omit<Vibe_sessionsBase, 'vibe_sessionid'>>) => {
+    if (!id) return { success: false as const, error: 'No session id' }
+    const result = await Vibe_sessionsService.update(id, fields)
+    if (result.success) await refetch()
+    return result
+  }, [id, refetch])
+
   useEffect(() => {
     void refetch()
   }, [refetch])
 
-  return { session, isLoading, error, refetch }
+  return { session, isLoading, error, refetch, update }
 }

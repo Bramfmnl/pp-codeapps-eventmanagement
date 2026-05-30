@@ -8,7 +8,9 @@ import { ContactsList } from '@/pages/ContactsList'
 import { Dashboard } from '@/pages/Dashboard'
 import { EventDetail } from '@/pages/EventDetail'
 import { EventsList } from '@/pages/EventsList'
+import { RegistrationsList } from '@/pages/RegistrationsList'
 import { SessionDetail } from '@/pages/SessionDetail'
+import { SessionsList } from '@/pages/SessionsList'
 import { VenueDetail } from '@/pages/VenueDetail'
 import { VenuesList } from '@/pages/VenuesList'
 
@@ -23,6 +25,8 @@ function AppRoutes() {
           <Route path="/events" element={<EventsList />} />
           <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/events/:id/sessions/:sessionId" element={<SessionDetail />} />
+          <Route path="/sessions" element={<SessionsList />} />
+          <Route path="/registrations" element={<RegistrationsList />} />
           <Route path="/venues" element={<VenuesList />} />
           <Route path="/venues/:id" element={<VenueDetail />} />
           <Route path="/contacts" element={<ContactsList />} />

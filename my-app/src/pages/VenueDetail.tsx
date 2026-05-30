@@ -10,8 +10,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Vibe_rooms, Vibe_roomsBase } from '@/generated/models/Vibe_roomsModel'
+import type { Vibe_venuesBase } from '@/generated/models/Vibe_venuesModel'
 import { useRooms } from '@/hooks/useRooms'
-import { useVenue } from '@/hooks/useVenues'
+import { useVenue, useVenues } from '@/hooks/useVenues'
 
 interface RoomFormState {
   vibe_name: string
@@ -19,18 +20,40 @@ interface RoomFormState {
   vibe_capacity: string
 }
 
+interface VenueFormState {
+  vibe_name: string
+  vibe_address: string
+  vibe_city: string
+  vibe_country: string
+  vibe_capacity: string
+  vibe_website: string
+}
+
 const emptyRoomForm = (): RoomFormState => ({ vibe_name: '', vibe_floor: '', vibe_capacity: '' })
+const emptyVenueForm = (): VenueFormState => ({
+  vibe_name: '',
+  vibe_address: '',
+  vibe_city: '',
+  vibe_country: '',
+  vibe_capacity: '',
+  vibe_website: '',
+})
 
 export function VenueDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { venue, isLoading } = useVenue(id)
+  const { update: updateVenue } = useVenues()
   const { rooms, isLoading: roomsLoading, create, update, remove } = useRooms(id)
 
   const [roomDialogOpen, setRoomDialogOpen] = useState(false)
   const [editingRoom, setEditingRoom] = useState<Vibe_rooms | null>(null)
   const [roomForm, setRoomForm] = useState<RoomFormState>(emptyRoomForm())
   const [savingRoom, setSavingRoom] = useState(false)
+
+  const [editVenueOpen, setEditVenueOpen] = useState(false)
+  const [venueForm, setVenueForm] = useState<VenueFormState>(emptyVenueForm())
+  const [savingVenue, setSavingVenue] = useState(false)
 
   const openAddRoom = () => {
     setEditingRoom(null)
@@ -48,19 +71,60 @@ export function VenueDetail() {
     setRoomDialogOpen(true)
   }
 
+  const openEditVenue = () => {
+    if (!venue) return
+
+    setVenueForm({
+      vibe_name: venue.vibe_name ?? '',
+      vibe_address: venue.vibe_address ?? '',
+      vibe_city: venue.vibe_city ?? '',
+      vibe_country: venue.vibe_country ?? '',
+      vibe_capacity: venue.vibe_capacity ? String(venue.vibe_capacity) : '',
+      vibe_website: venue.vibe_website ?? '',
+    })
+    setEditVenueOpen(true)
+  }
+
+  const handleSaveVenue = async () => {
+    if (!id || !venueForm.vibe_name.trim()) return
+
+    setSavingVenue(true)
+    try {
+      const result = await updateVenue(id, {
+        vibe_name: venueForm.vibe_name.trim(),
+        vibe_address: venueForm.vibe_address.trim() || undefined,
+        vibe_city: venueForm.vibe_city.trim() || undefined,
+        vibe_country: venueForm.vibe_country.trim() || undefined,
+        vibe_capacity: venueForm.vibe_capacity ? Number(venueForm.vibe_capacity) : undefined,
+        vibe_website: venueForm.vibe_website.trim() || undefined,
+      } as Partial<Omit<Vibe_venuesBase, 'vibe_venueid'>>)
+
+      if (!result.success) {
+        const errMsg = typeof result.error === 'string' ? result.error : result.error instanceof Error ? result.error.message : 'Update failed'
+        throw new Error(errMsg)
+      }
+
+      toast.success('Venue updated')
+      setEditVenueOpen(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update venue')
+    } finally {
+      setSavingVenue(false)
+    }
+  }
+
   const handleSaveRoom = async () => {
     if (!roomForm.vibe_name.trim() || !id) return
     setSavingRoom(true)
     try {
       if (editingRoom) {
-        // Per-venue duplicate check on edit (excluding the room being edited)
         const nameNorm = roomForm.vibe_name.trim().toLowerCase()
         const floorNorm = roomForm.vibe_floor.trim().toLowerCase()
         const duplicate = rooms.find(
-          (r) =>
-            r.vibe_roomid !== editingRoom.vibe_roomid &&
-            (r.vibe_name ?? '').toLowerCase() === nameNorm &&
-            (r.vibe_floor ?? '').toLowerCase() === floorNorm,
+          (room) =>
+            room.vibe_roomid !== editingRoom.vibe_roomid &&
+            (room.vibe_name ?? '').toLowerCase() === nameNorm &&
+            (room.vibe_floor ?? '').toLowerCase() === floorNorm,
         )
         if (duplicate) {
           toast.error(`A room named "${roomForm.vibe_name.trim()}" on floor "${roomForm.vibe_floor || 'N/A'}" already exists in this venue.`)
@@ -78,13 +142,12 @@ export function VenueDetail() {
         }
         toast.success('Room updated')
       } else {
-        // Per-venue duplicate check on create
         const nameNorm = roomForm.vibe_name.trim().toLowerCase()
         const floorNorm = roomForm.vibe_floor.trim().toLowerCase()
         const duplicate = rooms.find(
-          (r) =>
-            (r.vibe_name ?? '').toLowerCase() === nameNorm &&
-            (r.vibe_floor ?? '').toLowerCase() === floorNorm,
+          (room) =>
+            (room.vibe_name ?? '').toLowerCase() === nameNorm &&
+            (room.vibe_floor ?? '').toLowerCase() === floorNorm,
         )
         if (duplicate) {
           toast.error(`A room named "${roomForm.vibe_name.trim()}" on floor "${roomForm.vibe_floor || 'N/A'}" already exists in this venue.`)
@@ -144,7 +207,12 @@ export function VenueDetail() {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="size-4" />
           </Button>
-          <h1 className="text-2xl font-bold">{venue.vibe_name}</h1>
+          <div className="flex flex-1 items-center justify-between gap-4">
+            <h1 className="text-2xl font-bold">{venue.vibe_name}</h1>
+            <Button variant="outline" size="sm" onClick={openEditVenue}>
+              <Pencil className="mr-2 size-4" /> Edit
+            </Button>
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
@@ -245,6 +313,79 @@ export function VenueDetail() {
         </div>
       </div>
 
+      <Dialog open={editVenueOpen} onOpenChange={setEditVenueOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Venue</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="venue-name">Venue Name *</Label>
+              <Input
+                id="venue-name"
+                value={venueForm.vibe_name}
+                onChange={(event) => setVenueForm((prev) => ({ ...prev, vibe_name: event.target.value }))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="venue-address">Address</Label>
+              <Input
+                id="venue-address"
+                value={venueForm.vibe_address}
+                onChange={(event) => setVenueForm((prev) => ({ ...prev, vibe_address: event.target.value }))}
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="venue-city">City</Label>
+                <Input
+                  id="venue-city"
+                  value={venueForm.vibe_city}
+                  onChange={(event) => setVenueForm((prev) => ({ ...prev, vibe_city: event.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="venue-country">Country</Label>
+                <Input
+                  id="venue-country"
+                  value={venueForm.vibe_country}
+                  onChange={(event) => setVenueForm((prev) => ({ ...prev, vibe_country: event.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="venue-capacity">Capacity</Label>
+                <Input
+                  id="venue-capacity"
+                  type="number"
+                  min={1}
+                  value={venueForm.vibe_capacity}
+                  onChange={(event) => setVenueForm((prev) => ({ ...prev, vibe_capacity: event.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="venue-website">Website</Label>
+                <Input
+                  id="venue-website"
+                  type="url"
+                  value={venueForm.vibe_website}
+                  onChange={(event) => setVenueForm((prev) => ({ ...prev, vibe_website: event.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <Button variant="outline" onClick={() => setEditVenueOpen(false)}>
+                Cancel
+              </Button>
+              <Button disabled={!venueForm.vibe_name.trim() || savingVenue} onClick={handleSaveVenue}>
+                {savingVenue ? 'Saving…' : 'Save Changes'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={roomDialogOpen} onOpenChange={setRoomDialogOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -256,7 +397,7 @@ export function VenueDetail() {
               <Input
                 id="r-name"
                 value={roomForm.vibe_name}
-                onChange={(e) => setRoomForm((p) => ({ ...p, vibe_name: e.target.value }))}
+                onChange={(event) => setRoomForm((prev) => ({ ...prev, vibe_name: event.target.value }))}
                 placeholder="e.g. Auditorium A"
               />
             </div>
@@ -266,7 +407,7 @@ export function VenueDetail() {
                 <Input
                   id="r-floor"
                   value={roomForm.vibe_floor}
-                  onChange={(e) => setRoomForm((p) => ({ ...p, vibe_floor: e.target.value }))}
+                  onChange={(event) => setRoomForm((prev) => ({ ...prev, vibe_floor: event.target.value }))}
                   placeholder="e.g. 2"
                 />
               </div>
@@ -277,7 +418,7 @@ export function VenueDetail() {
                   type="number"
                   min={1}
                   value={roomForm.vibe_capacity}
-                  onChange={(e) => setRoomForm((p) => ({ ...p, vibe_capacity: e.target.value }))}
+                  onChange={(event) => setRoomForm((prev) => ({ ...prev, vibe_capacity: event.target.value }))}
                   placeholder="e.g. 50"
                 />
               </div>

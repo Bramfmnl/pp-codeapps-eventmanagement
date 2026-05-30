@@ -1,32 +1,59 @@
 import { Plus, Search, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ContactCard } from '@/components/contacts/ContactCard'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { PageTransition } from '@/components/shared/PageTransition'
+import { ViewToolbar } from '@/components/shared/ViewToolbar'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import type { ContactsBase } from '@/generated/models/ContactsModel'
 import { useContacts } from '@/hooks/useContacts'
+import { useViewConfig } from '@/hooks/useViewConfig'
+
+const availableColumns = [
+  { key: 'fullname', label: 'Full Name' },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: 'Phone' },
+  { key: 'jobtitle', label: 'Job Title' },
+  { key: 'company', label: 'Company' },
+]
 
 export function ContactsList() {
+  const navigate = useNavigate()
   const { contacts, isLoading, create } = useContacts()
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ firstname: '', lastname: '', email: '', phone: '' })
+  const { mode, columns, handleModeChange, handleColumnsChange } = useViewConfig('contacts', 'grid', availableColumns)
 
-  const filtered = contacts.filter((contact) => {
-    const name = contact.fullname ?? `${contact.firstname ?? ''} ${contact.lastname ?? ''}`.trim()
-    return (
-      !search ||
-      name.toLowerCase().includes(search.toLowerCase()) ||
-      (contact.emailaddress1 ?? '').toLowerCase().includes(search.toLowerCase())
-    )
-  })
+  const filtered = useMemo(() => {
+    const normalizedSearch = search.toLowerCase()
+
+    return contacts.filter((contact) => {
+      if (!normalizedSearch) return true
+
+      const name = contact.fullname ?? `${contact.firstname ?? ''} ${contact.lastname ?? ''}`.trim()
+
+      return [name, contact.emailaddress1, contact.telephone1, contact.jobtitle, contact.company]
+        .some((value) => (value ?? '').toLowerCase().includes(normalizedSearch))
+    })
+  }, [contacts, search])
+
+  const enabledColumns = new Set(columns.filter((column) => column.enabled).map((column) => column.key))
 
   const handleCreate = async () => {
     if (!form.lastname.trim()) {
@@ -60,11 +87,20 @@ export function ContactsList() {
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-2xl font-bold">Contacts</h1>
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus className="mr-2 size-4" /> Add Contact
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ViewToolbar
+              entityKey="contacts"
+              mode={mode}
+              onModeChange={handleModeChange}
+              columns={columns}
+              onColumnsChange={(nextColumns) => handleColumnsChange(nextColumns.filter((column) => column.enabled).map((column) => column.key))}
+            />
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus className="mr-2 size-4" /> Add Contact
+            </Button>
+          </div>
         </div>
 
         <div className="relative max-w-sm">
@@ -85,11 +121,44 @@ export function ContactsList() {
           </div>
         ) : filtered.length === 0 ? (
           <EmptyState icon={<Users className="size-10" />} title="No contacts found" />
-        ) : (
+        ) : mode === 'grid' ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((contact) => (
               <ContactCard key={contact.contactid} contact={contact} />
             ))}
+          </div>
+        ) : (
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  {enabledColumns.has('fullname') && <TableHead className="px-4">Full Name</TableHead>}
+                  {enabledColumns.has('email') && <TableHead className="px-4">Email</TableHead>}
+                  {enabledColumns.has('phone') && <TableHead className="px-4">Phone</TableHead>}
+                  {enabledColumns.has('jobtitle') && <TableHead className="px-4">Job Title</TableHead>}
+                  {enabledColumns.has('company') && <TableHead className="px-4">Company</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((contact) => {
+                  const displayName = contact.fullname ?? (`${contact.firstname ?? ''} ${contact.lastname ?? ''}`.trim() || 'Unnamed Contact')
+
+                  return (
+                    <TableRow
+                      key={contact.contactid}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => navigate(`/contacts/${contact.contactid}`)}
+                    >
+                      {enabledColumns.has('fullname') && <TableCell className="px-4 font-medium">{displayName}</TableCell>}
+                      {enabledColumns.has('email') && <TableCell className="px-4">{contact.emailaddress1 ?? '—'}</TableCell>}
+                      {enabledColumns.has('phone') && <TableCell className="px-4">{contact.telephone1 ?? '—'}</TableCell>}
+                      {enabledColumns.has('jobtitle') && <TableCell className="px-4">{contact.jobtitle ?? '—'}</TableCell>}
+                      {enabledColumns.has('company') && <TableCell className="px-4">{contact.company ?? '—'}</TableCell>}
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>
