@@ -28,7 +28,7 @@ export type EventFormData = Pick<
   | 'vibe_image_url'
   | 'vibe_category'
 > & {
-  'vibe_Venue@odata.bind'?: string
+  vibe_venue?: string
 }
 
 interface EventFormProps {
@@ -85,7 +85,7 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
     vibe_max_attendees: defaultValues?.vibe_max_attendees ?? undefined,
     vibe_image_url: defaultValues?.vibe_image_url ?? '',
     vibe_category: defaultValues?.vibe_category ?? undefined,
-    'vibe_Venue@odata.bind': defaultValues?.['vibe_Venue@odata.bind'] ?? undefined,
+    vibe_venue: defaultValues?.vibe_venue ?? undefined,
   })
 
   const handleStartChange = (value: string) => {
@@ -138,7 +138,7 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
 
       const venueId = (result.data as { vibe_venueid?: string } | undefined)?.vibe_venueid
       if (venueId) {
-        setForm((prev) => ({ ...prev, 'vibe_Venue@odata.bind': `/vibe_venues(${venueId})` }))
+        setForm((prev) => ({ ...prev, vibe_venue: venueId }))
       }
 
       setVenueDialogOpen(false)
@@ -242,11 +242,11 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
           <Label>Venue</Label>
           <div className="flex gap-2">
             <Select
-              value={form['vibe_Venue@odata.bind'] ?? '__none__'}
+              value={form.vibe_venue ?? '__none__'}
               onValueChange={(value) =>
                 setForm((prev) => ({
                   ...prev,
-                  'vibe_Venue@odata.bind': value === '__none__' ? undefined : value,
+                  vibe_venue: value === '__none__' ? undefined : value,
                 }))
               }
             >
@@ -256,7 +256,7 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
               <SelectContent>
                 <SelectItem value="__none__">— No venue —</SelectItem>
                 {venues.map((venue) => (
-                  <SelectItem key={venue.vibe_venueid} value={`/vibe_venues(${venue.vibe_venueid})`}>
+                  <SelectItem key={venue.vibe_venueid} value={venue.vibe_venueid}>
                     {venue.vibe_name}
                     {venue.vibe_city ? ` — ${venue.vibe_city}` : ''}
                   </SelectItem>

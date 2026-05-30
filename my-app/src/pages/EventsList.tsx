@@ -34,7 +34,7 @@ export function EventsList() {
     setSaving(true)
     try {
       // Only send user-provided fields; Dataverse auto-assigns ownerid, statecode etc.
-      const result = await create(data as Omit<Vibe_eventsBase, 'vibe_eventid'>)
+      const result = await create(data as unknown as Omit<Vibe_eventsBase, 'vibe_eventid'>)
 
       if (!result.success) {
         const message = typeof result.error === 'string'

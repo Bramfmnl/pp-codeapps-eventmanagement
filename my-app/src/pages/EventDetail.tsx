@@ -61,7 +61,7 @@ export function EventDetail() {
 
     setSaving(true)
     try {
-      const result = await update(id, data as Partial<Omit<Vibe_eventsBase, 'vibe_eventid'>>)
+      const result = await update(id, data as unknown as Partial<Omit<Vibe_eventsBase, 'vibe_eventid'>>)
       if (!result.success) {
         throw new Error('Update failed')
       }
@@ -84,15 +84,15 @@ export function EventDetail() {
     try {
       const payload: Record<string, unknown> = {
         vibe_name: data.vibe_name,
-        'vibe_Event@odata.bind': `/vibe_events(${id})`,
+        vibe_event: id,
       }
       if (data.vibe_title) payload.vibe_title = data.vibe_title
       if (data.vibe_description) payload.vibe_description = data.vibe_description
       if (data.vibe_start_time) payload.vibe_start_time = data.vibe_start_time
       if (data.vibe_end_time) payload.vibe_end_time = data.vibe_end_time
       if (data.vibe_max_attendees) payload.vibe_max_attendees = data.vibe_max_attendees
-      if (data['vibe_Speaker@odata.bind']) payload['vibe_Speaker@odata.bind'] = data['vibe_Speaker@odata.bind']
-      if (data['vibe_Room@odata.bind']) payload['vibe_Room@odata.bind'] = data['vibe_Room@odata.bind']
+      if (data.vibe_speaker) payload.vibe_speaker = data.vibe_speaker
+      if (data.vibe_room) payload.vibe_room = data.vibe_room
 
       const result = await createSession(payload as Omit<Vibe_sessionsBase, 'vibe_sessionid'>)
 
@@ -126,9 +126,9 @@ export function EventDetail() {
       const result = await createRegistration({
         vibe_name: `Registration - ${contact?.fullname ?? contact?.firstname ?? 'Contact'}`,
         vibe_registration_date: new Date().toISOString(),
-        'vibe_Event@odata.bind': `/vibe_events(${id})`,
-        'vibe_Contact@odata.bind': `/contacts(${contactId})`,
-      } as Omit<Vibe_registrationsBase, 'vibe_registrationid'>)
+        vibe_event: id,
+        vibe_contact: contactId,
+      } as unknown as Omit<Vibe_registrationsBase, 'vibe_registrationid'>)
 
       if (!result.success) {
         const errMsg =
@@ -208,7 +208,7 @@ export function EventDetail() {
     vibe_max_attendees: event.vibe_max_attendees,
     vibe_image_url: event.vibe_image_url,
     vibe_category: event.vibe_category,
-    'vibe_Venue@odata.bind': event._vibe_venue_value ? `/vibe_venues(${event._vibe_venue_value})` : undefined,
+    vibe_venue: event._vibe_venue_value ?? undefined,
   }
 
   return (

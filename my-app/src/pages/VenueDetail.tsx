@@ -68,8 +68,8 @@ export function VenueDetail() {
           vibe_name: roomForm.vibe_name,
           vibe_floor: roomForm.vibe_floor || undefined,
           vibe_capacity: roomForm.vibe_capacity ? Number(roomForm.vibe_capacity) : undefined,
-          'vibe_Venue@odata.bind': `/vibe_venues(${id})`,
-        } as Omit<Vibe_roomsBase, 'vibe_roomid'>)
+          vibe_venue: id,
+        } as unknown as Omit<Vibe_roomsBase, 'vibe_roomid'>)
         if (!result.success) {
           const errMsg = typeof result.error === 'string' ? result.error : result.error instanceof Error ? result.error.message : 'Create failed'
           throw new Error(errMsg)

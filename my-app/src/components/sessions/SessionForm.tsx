@@ -24,8 +24,8 @@ export interface SessionFormData {
   vibe_start_time?: string
   vibe_end_time?: string
   vibe_max_attendees?: number
-  'vibe_Speaker@odata.bind'?: string
-  'vibe_Room@odata.bind'?: string
+  vibe_speaker?: string
+  vibe_room?: string
 }
 
 interface SessionFormProps {
@@ -84,7 +84,7 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
         telephone1: newContact.telephone1 || undefined,
       } as Parameters<typeof createContact>[0])
       if (result.success && result.data?.contactid) {
-        setForm((prev) => ({ ...prev, 'vibe_Speaker@odata.bind': `/contacts(${result.data!.contactid})` }))
+        setForm((prev) => ({ ...prev, vibe_speaker: result.data!.contactid }))
         setNewContactOpen(false)
         setNewContact({ firstname: '', lastname: '', emailaddress1: '', telephone1: '' })
       }
@@ -99,11 +99,9 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
     setOverlapError(null)
 
     // Double-booking check if a room and times are set
-    const roomBinding = form['vibe_Room@odata.bind']
-    if (roomBinding && form.vibe_start_time && form.vibe_end_time) {
-      const roomIdMatch = roomBinding.match(/\(([^)]+)\)/)
-      const roomId = roomIdMatch?.[1]
-      if (roomId) {
+    const roomId = form.vibe_room
+    if (roomId && form.vibe_start_time && form.vibe_end_time) {
+      {
         try {
           const existingResult = await Vibe_sessionsService.getAll({
             filter: `_vibe_room_value eq '${roomId}'`,
@@ -198,12 +196,12 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
             <div className="space-y-1.5">
               <Label>Room</Label>
               <Select
-                value={form['vibe_Room@odata.bind'] ?? '__none__'}
+                value={form.vibe_room ?? '__none__'}
                 onValueChange={(value) => {
                   setOverlapError(null)
                   setForm((prev) => ({
                     ...prev,
-                    'vibe_Room@odata.bind': value === '__none__' ? undefined : value,
+                    vibe_room: value === '__none__' ? undefined : value,
                   }))
                 }}
               >
@@ -213,7 +211,7 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
                 <SelectContent>
                   <SelectItem value="__none__">— No room —</SelectItem>
                   {rooms.map((room) => (
-                    <SelectItem key={room.vibe_roomid} value={`/vibe_rooms(${room.vibe_roomid})`}>
+                    <SelectItem key={room.vibe_roomid} value={room.vibe_roomid}>
                       {room.vibe_name}
                       {room.vibe_floor ? ` · Floor ${room.vibe_floor}` : ''}
                       {room.vibe_capacity ? ` (cap. ${room.vibe_capacity})` : ''}
@@ -240,11 +238,11 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
             </Button>
           </div>
           <Select
-            value={form['vibe_Speaker@odata.bind'] ?? '__none__'}
+            value={form.vibe_speaker ?? '__none__'}
             onValueChange={(value) =>
               setForm((prev) => ({
                 ...prev,
-                'vibe_Speaker@odata.bind': value === '__none__' ? undefined : value,
+                vibe_speaker: value === '__none__' ? undefined : value,
               }))
             }
           >
@@ -254,7 +252,7 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
             <SelectContent>
               <SelectItem value="__none__">— No speaker —</SelectItem>
               {contacts.map((contact) => (
-                <SelectItem key={contact.contactid} value={`/contacts(${contact.contactid})`}>
+                <SelectItem key={contact.contactid} value={contact.contactid}>
                   {contact.fullname ?? `${contact.firstname ?? ''} ${contact.lastname ?? ''}`.trim()}
                 </SelectItem>
               ))}
