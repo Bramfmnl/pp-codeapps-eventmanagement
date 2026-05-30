@@ -1,9 +1,11 @@
 import { Calendar, MapPin, Users } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CategoryBadge } from '@/components/shared/CategoryBadge'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { Vibe_events } from '@/generated/models/Vibe_eventsModel'
+import { downloadEventImage } from '@/lib/imageService'
 import { formatDate } from '@/lib/utils'
 
 interface EventCardProps {
@@ -11,14 +13,23 @@ interface EventCardProps {
 }
 
 export function EventCard({ event }: EventCardProps) {
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!event.vibe_eventid) return
+    downloadEventImage(event.vibe_eventid)
+      .then((url) => { if (url) setImageUrl(url) })
+      .catch(() => {})
+  }, [event.vibe_eventid])
+
   return (
     <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }}>
       <Link to={`/events/${event.vibe_eventid}`}>
         <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
-          {event.vibe_image_url && (
-            <div className="h-40 overflow-hidden rounded-t-lg">
+          {imageUrl && (
+            <div className="h-36 overflow-hidden rounded-t-lg">
               <img
-                src={event.vibe_image_url}
+                src={imageUrl}
                 alt={event.vibe_name ?? ''}
                 className="h-full w-full object-cover"
               />

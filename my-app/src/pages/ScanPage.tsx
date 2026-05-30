@@ -1,4 +1,4 @@
-import { Html5QrcodeScanner } from 'html5-qrcode'
+import { Html5QrcodeScanner, Html5QrcodeScanType } from 'html5-qrcode'
 import { CheckCircle2, Loader2, QrCode, RefreshCw, ScanLine, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -33,7 +33,13 @@ export function ScanPage() {
     if (scannerRef.current) return
     const scanner = new Html5QrcodeScanner(
       'qr-reader',
-      { fps: 10, qrbox: { width: 280, height: 280 }, aspectRatio: 1.0 },
+      {
+        fps: 10,
+        qrbox: { width: 280, height: 280 },
+        aspectRatio: 1.0,
+        // Camera only — disables file-upload which creates blob: URLs (blocked by Power Apps CSP)
+        supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA],
+      },
       false,
     )
     scanner.render(handleScan, () => {})

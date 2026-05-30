@@ -279,11 +279,13 @@ export function EventDetail() {
         </div>
 
         {eventImageUrl ? (
-          <img
-            src={eventImageUrl}
-            alt={event.vibe_name ?? ''}
-            className="h-64 w-full rounded-lg object-cover"
-          />
+          <div className="overflow-hidden rounded-lg border" style={{ maxHeight: '220px' }}>
+            <img
+              src={eventImageUrl}
+              alt={event.vibe_name ?? ''}
+              className="h-full max-h-52 w-full object-cover"
+            />
+          </div>
         ) : (
           <div className="flex h-48 items-center justify-center rounded-lg border border-dashed bg-muted/40 text-sm text-muted-foreground">
             No event photo — upload one via Edit
