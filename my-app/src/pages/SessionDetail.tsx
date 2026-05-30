@@ -44,8 +44,8 @@ export function SessionDetail() {
     try {
       const result = await createAttendance({
         vibe_name: `Attendance - ${contactName}`,
-        vibe_session: sessionId,
-        vibe_contact: contactId,
+        'vibe_session@odata.bind': `/vibe_sessions(${sessionId})`,
+        'vibe_contact@odata.bind': `/contacts(${contactId})`,
       } as unknown as Omit<Vibe_sessionattendancesBase, 'vibe_sessionattendanceid'>)
 
       if (!result.success) {

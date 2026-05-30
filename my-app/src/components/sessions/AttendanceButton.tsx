@@ -28,8 +28,8 @@ export function AttendanceButton({ session, contactId }: AttendanceButtonProps) 
     try {
       const result = await create({
         vibe_name: `Attendance - ${session.vibe_name ?? ''}`,
-        vibe_session: session.vibe_sessionid,
-        vibe_contact: contactId,
+        'vibe_session@odata.bind': `/vibe_sessions(${session.vibe_sessionid})`,
+        'vibe_contact@odata.bind': `/contacts(${contactId})`,
       } as unknown as Parameters<typeof create>[0])
 
       if (!result.success) {

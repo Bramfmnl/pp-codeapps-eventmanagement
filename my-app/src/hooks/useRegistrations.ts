@@ -59,19 +59,23 @@ export function useRegistrations(eventId?: string) {
   }, [])
 
   const create = useCallback(async (record: Omit<Vibe_registrationsBase, 'vibe_registrationid'>): Promise<IOperationResult<Vibe_registrations>> => {
-    const relatedEventId = (record as Record<string, unknown>)['vibe_event'] as string | undefined
+    const boundEvent = (record as Record<string, unknown>)['vibe_event@odata.bind'] as string | undefined
+    if (boundEvent) {
+      const eventIdMatch = boundEvent.match(/\(([^)]+)\)/)
+      const relatedEventId = eventIdMatch?.[1]
 
-    if (relatedEventId) {
-      const eventResult = await Vibe_eventsService.get(relatedEventId)
-      if (!eventResult.success) {
-        throw new Error(getOperationError(eventResult))
-      }
+      if (relatedEventId) {
+        const eventResult = await Vibe_eventsService.get(relatedEventId)
+        if (!eventResult.success) {
+          throw new Error(getOperationError(eventResult))
+        }
 
-      const event = eventResult.data
-      if (event?.vibe_max_attendees) {
-        const existingRegistrations = await byEventId(relatedEventId)
-        if (existingRegistrations.length >= event.vibe_max_attendees) {
-          throw new Error(`Event has reached its maximum capacity of ${event.vibe_max_attendees} attendees.`)
+        const event = eventResult.data
+        if (event?.vibe_max_attendees) {
+          const existingRegistrations = await byEventId(relatedEventId)
+          if (existingRegistrations.length >= event.vibe_max_attendees) {
+            throw new Error(`Event has reached its maximum capacity of ${event.vibe_max_attendees} attendees.`)
+          }
         }
       }
     }

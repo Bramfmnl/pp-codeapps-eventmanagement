@@ -33,8 +33,11 @@ export function EventsList() {
   const handleCreate = async (data: EventFormData) => {
     setSaving(true)
     try {
-      // Only send user-provided fields; Dataverse auto-assigns ownerid, statecode etc.
-      const result = await create(data as unknown as Omit<Vibe_eventsBase, 'vibe_eventid'>)
+      // Convert vibe_venue GUID to @odata.bind format; let Dataverse auto-assign ownerid etc.
+      const { vibe_venue, ...eventData } = data
+      const payload: Record<string, unknown> = { ...eventData }
+      if (vibe_venue) payload['vibe_venue@odata.bind'] = `/vibe_venues(${vibe_venue})`
+      const result = await create(payload as unknown as Omit<Vibe_eventsBase, 'vibe_eventid'>)
 
       if (!result.success) {
         const message = typeof result.error === 'string'
