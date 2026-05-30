@@ -36,5 +36,12 @@ export async function downloadEventImage(eventId: string): Promise<string | null
   }
 
   const blob = new Blob([uint8 as unknown as ArrayBuffer], { type: mimeType })
-  return URL.createObjectURL(blob)
+
+  // Power Apps CSP blocks blob: URLs (img-src 'self' data:) — convert to data URI
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(new Error('Failed to read image'))
+    reader.readAsDataURL(blob)
+  })
 }

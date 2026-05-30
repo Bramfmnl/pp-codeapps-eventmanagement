@@ -1,4 +1,4 @@
-import { Calendar, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, MapPin, Ticket, Users } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, MapPin, QrCode, ScanLine, Ticket, Users } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
@@ -13,8 +13,10 @@ const navItems = [
   { to: '/events', label: 'Events', icon: Calendar },
   { to: '/sessions', label: 'Sessions', icon: ClipboardList },
   { to: '/registrations', label: 'Registrations', icon: Ticket },
+  { to: '/attendances', label: 'Attendances', icon: QrCode },
   { to: '/venues', label: 'Venues', icon: MapPin },
   { to: '/contacts', label: 'Contacts', icon: Users },
+  { to: '/scan', label: 'Scan & Check-In', icon: ScanLine },
 ]
 
 export function Sidebar({ sidebarOpen, onToggle }: SidebarProps) {

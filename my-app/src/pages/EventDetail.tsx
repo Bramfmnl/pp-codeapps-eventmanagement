@@ -1,5 +1,6 @@
-import { ArrowLeft, Calendar, CheckCircle2, Edit2, MapPin, Plus, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Calendar, CheckCircle2, Edit2, MapPin, Plus, QrCode, Trash2, Users } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import QRCode from 'react-qr-code'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EventForm } from '@/components/events/EventForm'
@@ -40,6 +41,7 @@ export function EventDetail() {
   const [registerSearch, setRegisterSearch] = useState('')
   const [savingRegistration, setSavingRegistration] = useState(false)
   const [eventImageUrl, setEventImageUrl] = useState<string | null>(null)
+  const [qrRegistration, setQrRegistration] = useState<{ id: string; contactName: string } | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -430,6 +432,7 @@ export function EventDetail() {
                       <th className="px-4 py-3 text-left font-medium">Name</th>
                       <th className="px-4 py-3 text-left font-medium">Registered</th>
                       <th className="px-4 py-3 text-left font-medium">Status</th>
+                      <th className="px-4 py-3 text-left font-medium">QR</th>
                       <th className="px-4 py-3" />
                     </tr>
                   </thead>
@@ -451,6 +454,19 @@ export function EventDetail() {
                           ) : (
                             <span className="text-muted-foreground">Registered</span>
                           )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title="Show QR code"
+                            onClick={() => setQrRegistration({
+                              id: registration.vibe_registrationid,
+                              contactName: registration.vibe_contactname ?? registration.vibe_name ?? 'Attendee',
+                            })}
+                          >
+                            <QrCode className="size-4" />
+                          </Button>
                         </td>
                         <td className="px-4 py-3 text-right">
                           {!registration.vibe_checked_in_on && (
@@ -542,6 +558,30 @@ export function EventDetail() {
               )}
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!qrRegistration} onOpenChange={(open) => { if (!open) setQrRegistration(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Registration QR Code</DialogTitle>
+          </DialogHeader>
+          {qrRegistration && (
+            <div className="flex flex-col items-center gap-4 py-2">
+              <p className="text-sm text-muted-foreground">{qrRegistration.contactName}</p>
+              <div className="rounded-xl border bg-white p-4">
+                <QRCode
+                  value={`VIBE_REG:${qrRegistration.id}`}
+                  size={220}
+                  bgColor="#ffffff"
+                  fgColor="#000000"
+                />
+              </div>
+              <p className="text-center text-xs text-muted-foreground">
+                Scan this QR code at the entrance to check in
+              </p>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </PageTransition>

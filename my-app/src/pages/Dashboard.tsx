@@ -14,17 +14,6 @@ import { useRegistrations } from '@/hooks/useRegistrations'
 import { useSessions } from '@/hooks/useSessions'
 import { useVenues } from '@/hooks/useVenues'
 
-function buildChartData(items: Array<{ name: string | undefined }>) {
-  const counts = new Map<string, number>()
-
-  items.forEach((item) => {
-    const name = item.name?.trim() || 'Unknown'
-    counts.set(name, (counts.get(name) ?? 0) + 1)
-  })
-
-  return Array.from(counts, ([name, count]) => ({ name, count }))
-}
-
 export function Dashboard() {
   const { events, isLoading: eventsLoading } = useEvents()
   const { venues } = useVenues()
@@ -40,13 +29,27 @@ export function Dashboard() {
 
   const recentRegistrations = registrations.slice(0, 5)
 
-  const registrationsByEvent = useMemo(() => buildChartData(
-    registrations.map((registration) => ({ name: registration.vibe_eventname })),
-  ), [registrations])
+  const registrationsByEvent = useMemo(() => {
+    const counts = new Map<string, number>()
+    registrations.forEach((reg) => {
+      const eventName = events.find((e) => e.vibe_eventid === reg._vibe_event_value)?.vibe_name
+        ?? reg.vibe_eventname
+        ?? 'Unknown'
+      counts.set(eventName, (counts.get(eventName) ?? 0) + 1)
+    })
+    return Array.from(counts, ([name, count]) => ({ name, count }))
+  }, [registrations, events])
 
-  const sessionsByEvent = useMemo(() => buildChartData(
-    sessions.map((session) => ({ name: session.vibe_eventname })),
-  ), [sessions])
+  const sessionsByEvent = useMemo(() => {
+    const counts = new Map<string, number>()
+    sessions.forEach((session) => {
+      const eventName = events.find((e) => e.vibe_eventid === session._vibe_event_value)?.vibe_name
+        ?? session.vibe_eventname
+        ?? 'Unknown'
+      counts.set(eventName, (counts.get(eventName) ?? 0) + 1)
+    })
+    return Array.from(counts, ([name, count]) => ({ name, count }))
+  }, [sessions, events])
 
   return (
     <PageTransition>
