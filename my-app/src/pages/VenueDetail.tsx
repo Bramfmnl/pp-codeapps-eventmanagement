@@ -53,6 +53,20 @@ export function VenueDetail() {
     setSavingRoom(true)
     try {
       if (editingRoom) {
+        // Per-venue duplicate check on edit (excluding the room being edited)
+        const nameNorm = roomForm.vibe_name.trim().toLowerCase()
+        const floorNorm = roomForm.vibe_floor.trim().toLowerCase()
+        const duplicate = rooms.find(
+          (r) =>
+            r.vibe_roomid !== editingRoom.vibe_roomid &&
+            (r.vibe_name ?? '').toLowerCase() === nameNorm &&
+            (r.vibe_floor ?? '').toLowerCase() === floorNorm,
+        )
+        if (duplicate) {
+          toast.error(`A room named "${roomForm.vibe_name.trim()}" on floor "${roomForm.vibe_floor || 'N/A'}" already exists in this venue.`)
+          setSavingRoom(false)
+          return
+        }
         const result = await update(editingRoom.vibe_roomid, {
           vibe_name: roomForm.vibe_name,
           vibe_floor: roomForm.vibe_floor || undefined,
@@ -64,6 +78,19 @@ export function VenueDetail() {
         }
         toast.success('Room updated')
       } else {
+        // Per-venue duplicate check on create
+        const nameNorm = roomForm.vibe_name.trim().toLowerCase()
+        const floorNorm = roomForm.vibe_floor.trim().toLowerCase()
+        const duplicate = rooms.find(
+          (r) =>
+            (r.vibe_name ?? '').toLowerCase() === nameNorm &&
+            (r.vibe_floor ?? '').toLowerCase() === floorNorm,
+        )
+        if (duplicate) {
+          toast.error(`A room named "${roomForm.vibe_name.trim()}" on floor "${roomForm.vibe_floor || 'N/A'}" already exists in this venue.`)
+          setSavingRoom(false)
+          return
+        }
         const result = await create({
           vibe_name: roomForm.vibe_name,
           vibe_floor: roomForm.vibe_floor || undefined,

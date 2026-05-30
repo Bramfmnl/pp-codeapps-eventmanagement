@@ -278,7 +278,7 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
           <Label htmlFor="ev-img">Event Photo</Label>
           <label
             htmlFor="ev-img"
-            className="flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            className="flex cursor-pointer items-center gap-2 overflow-hidden rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
           >
             <Upload className="size-4 shrink-0 text-muted-foreground" />
             <span className="truncate text-muted-foreground">

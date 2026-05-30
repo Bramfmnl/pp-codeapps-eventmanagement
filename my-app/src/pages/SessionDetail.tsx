@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Vibe_sessionattendancesBase } from '@/generated/models/Vibe_sessionattendancesModel'
+import { useContacts } from '@/hooks/useContacts'
 import { useRegistrations } from '@/hooks/useRegistrations'
 import { useSessionAttendance } from '@/hooks/useSessionAttendance'
 import { useSession } from '@/hooks/useSessions'
@@ -19,10 +20,18 @@ export function SessionDetail() {
   const { session, isLoading } = useSession(sessionId)
   const { attendances, create: createAttendance, remove: removeAttendance, checkIn } = useSessionAttendance(sessionId)
   const { registrations } = useRegistrations(id)
+  const { contacts } = useContacts()
 
   const [addAttendeeOpen, setAddAttendeeOpen] = useState(false)
   const [attendeeSearch, setAttendeeSearch] = useState('')
   const [savingAttendance, setSavingAttendance] = useState(false)
+
+  const getContactName = (contactId: string | undefined): string => {
+    if (!contactId) return 'Unknown'
+    const c = contacts.find((contact) => contact.contactid === contactId)
+    if (!c) return 'Unknown'
+    return (c.fullname ?? `${c.firstname ?? ''} ${c.lastname ?? ''}`.trim()) || 'Unknown'
+  }
 
   const alreadyAddedIds = new Set(
     attendances
@@ -34,7 +43,7 @@ export function SessionDetail() {
     .filter((reg) => reg._vibe_contact_value && !alreadyAddedIds.has(reg._vibe_contact_value))
     .filter((reg) => {
       if (!attendeeSearch) return true
-      const name = reg.vibe_contactname ?? ''
+      const name = getContactName(reg._vibe_contact_value)
       return name.toLowerCase().includes(attendeeSearch.toLowerCase())
     })
 
@@ -184,7 +193,7 @@ export function SessionDetail() {
                 <tbody>
                   {attendances.map((attendance) => (
                     <tr key={attendance.vibe_sessionattendanceid} className="border-t">
-                      <td className="px-4 py-3 font-medium">{attendance.vibe_contactname ?? attendance.vibe_name}</td>
+                      <td className="px-4 py-3 font-medium">{getContactName(attendance._vibe_contact_value)}</td>
                       <td className="px-4 py-3">
                         {attendance.vibe_checked_in_on ? (
                           <span className="flex items-center gap-1 text-green-600 dark:text-green-400">
@@ -256,11 +265,12 @@ export function SessionDetail() {
                     className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent disabled:opacity-50"
                     onClick={() => {
                       if (reg._vibe_contact_value) {
-                        void handleAddAttendee(reg._vibe_contact_value, reg.vibe_contactname ?? 'Contact')
+                        const name = getContactName(reg._vibe_contact_value)
+                        void handleAddAttendee(reg._vibe_contact_value, name)
                       }
                     }}
                   >
-                    <span className="font-medium">{reg.vibe_contactname ?? 'Unknown'}</span>
+                    <span className="font-medium">{getContactName(reg._vibe_contact_value)}</span>
                     <Plus className="size-4 shrink-0 text-muted-foreground" />
                   </button>
                 ))

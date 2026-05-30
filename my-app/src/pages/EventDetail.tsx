@@ -83,7 +83,14 @@ export function EventDetail() {
 
       const result = await update(id, payload as unknown as Partial<Omit<Vibe_eventsBase, 'vibe_eventid'>>)
       if (!result.success) {
-        throw new Error('Update failed')
+        const message = typeof result.error === 'string'
+          ? result.error
+          : result.error instanceof Error
+            ? result.error.message
+            : typeof result.error === 'object' && result.error !== null
+              ? JSON.stringify(result.error)
+              : 'Update failed'
+        throw new Error(message)
       }
 
       if (imageFile) {
@@ -170,9 +177,9 @@ export function EventDetail() {
         throw new Error(errMsg || 'Failed to register')
       }
 
-      toast.success('Registered!')
-      setRegisterDialogOpen(false)
+      toast.success(`${contact?.fullname ?? contact?.firstname ?? 'Contact'} registered!`)
       setRegisterSearch('')
+      // Keep dialog open so multiple contacts can be registered at once
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to register')
     } finally {
