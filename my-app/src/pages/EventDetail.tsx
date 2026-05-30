@@ -1,5 +1,5 @@
-import { ArrowLeft, Calendar, CheckCircle2, Edit2, ExternalLink, MapPin, Plus, Trash2, Users } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, Calendar, CheckCircle2, Edit2, MapPin, Plus, Trash2, Users } from 'lucide-react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EventForm } from '@/components/events/EventForm'
@@ -20,7 +20,8 @@ import { useContacts } from '@/hooks/useContacts'
 import { useEvent, useEvents } from '@/hooks/useEvents'
 import { useRegistrations } from '@/hooks/useRegistrations'
 import { useSessions } from '@/hooks/useSessions'
-import { formatDate, formatDateTime } from '@/lib/utils'
+import { formatDate, formatDateTime, localInputToUtc } from '@/lib/utils'
+import { uploadEventImage, downloadEventImage } from '@/lib/imageService'
 
 export function EventDetail() {
   const { id } = useParams<{ id: string }>()
@@ -38,7 +39,14 @@ export function EventDetail() {
   const [registerDialogOpen, setRegisterDialogOpen] = useState(false)
   const [registerSearch, setRegisterSearch] = useState('')
   const [savingRegistration, setSavingRegistration] = useState(false)
-  const [imgError, setImgError] = useState(false)
+  const [eventImageUrl, setEventImageUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!id) return
+    downloadEventImage(id).then((url) => {
+      if (url) setEventImageUrl(url)
+    }).catch(() => {})
+  }, [id])
 
   const handleDelete = async () => {
     if (!id || !window.confirm('Delete this event? This cannot be undone.')) {
@@ -61,13 +69,32 @@ export function EventDetail() {
 
     setSaving(true)
     try {
-      const { vibe_venue, ...eventData } = data
+      const { vibe_venue, imageFile, ...eventData } = data
       const payload: Record<string, unknown> = { ...eventData }
+
+      if (payload.vibe_start_date) payload.vibe_start_date = localInputToUtc(payload.vibe_start_date as string)
+      if (payload.vibe_end_date) payload.vibe_end_date = localInputToUtc(payload.vibe_end_date as string)
+
+      for (const key of Object.keys(payload)) {
+        if (payload[key] === '' || payload[key] === undefined) delete payload[key]
+      }
+
       if (vibe_venue) payload['vibe_venue@odata.bind'] = `/vibe_venues(${vibe_venue})`
+
       const result = await update(id, payload as unknown as Partial<Omit<Vibe_eventsBase, 'vibe_eventid'>>)
       if (!result.success) {
         throw new Error('Update failed')
       }
+
+      if (imageFile) {
+        try {
+          await uploadEventImage(id, imageFile)
+          setEventImageUrl(null) // force reload of new image
+        } catch {
+          toast.warning('Event updated but image upload failed')
+        }
+      }
+
       toast.success('Event updated!')
       setEditOpen(false)
       await refetch()
@@ -91,8 +118,8 @@ export function EventDetail() {
       }
       if (data.vibe_title) payload.vibe_title = data.vibe_title
       if (data.vibe_description) payload.vibe_description = data.vibe_description
-      if (data.vibe_start_time) payload.vibe_start_time = data.vibe_start_time
-      if (data.vibe_end_time) payload.vibe_end_time = data.vibe_end_time
+      if (data.vibe_start_time) payload.vibe_start_time = localInputToUtc(data.vibe_start_time)
+      if (data.vibe_end_time) payload.vibe_end_time = localInputToUtc(data.vibe_end_time)
       if (data.vibe_max_attendees) payload.vibe_max_attendees = data.vibe_max_attendees
       if (data.vibe_speaker) payload['vibe_speaker@odata.bind'] = `/contacts(${data.vibe_speaker})`
       if (data.vibe_room) payload['vibe_room@odata.bind'] = `/vibe_rooms(${data.vibe_room})`
@@ -209,7 +236,6 @@ export function EventDetail() {
     vibe_start_date: event.vibe_start_date,
     vibe_end_date: event.vibe_end_date,
     vibe_max_attendees: event.vibe_max_attendees,
-    vibe_image_url: event.vibe_image_url,
     vibe_category: event.vibe_category,
     vibe_venue: event._vibe_venue_value ?? undefined,
   }
@@ -243,29 +269,15 @@ export function EventDetail() {
           </div>
         </div>
 
-        {event.vibe_image_url && !imgError ? (
+        {eventImageUrl ? (
           <img
-            src={event.vibe_image_url}
+            src={eventImageUrl}
             alt={event.vibe_name ?? ''}
             className="h-64 w-full rounded-lg object-cover"
-            referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
           />
-        ) : event.vibe_image_url && imgError ? (
-          <div className="flex h-20 items-center justify-center rounded-lg border border-dashed bg-muted/40 text-sm">
-            <span className="text-muted-foreground mr-2">Image blocked by security policy —</span>
-            <a
-              href={event.vibe_image_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-primary hover:underline"
-            >
-              Open <ExternalLink className="size-3" />
-            </a>
-          </div>
         ) : (
           <div className="flex h-48 items-center justify-center rounded-lg border border-dashed bg-muted/40 text-sm text-muted-foreground">
-            No event image available
+            No event photo — upload one via Edit
           </div>
         )}
 

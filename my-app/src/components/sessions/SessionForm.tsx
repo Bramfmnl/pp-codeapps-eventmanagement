@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Vibe_sessionsService } from '@/generated'
 import { useContacts } from '@/hooks/useContacts'
 import { useRooms } from '@/hooks/useRooms'
+import { utcToLocalInput } from '@/lib/utils'
 
 export interface SessionFormData {
   vibe_name: string
@@ -41,8 +42,9 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
   const { contacts, create: createContact } = useContacts()
   const { rooms } = useRooms(venueId)
 
-  const minTime = eventStartDate ? eventStartDate.slice(0, 16) : undefined
-  const maxTime = eventEndDate ? eventEndDate.slice(0, 16) : undefined
+  // Convert UTC event bounds to local datetime-local format for min/max attributes
+  const minTime = eventStartDate ? utcToLocalInput(eventStartDate) : undefined
+  const maxTime = eventEndDate ? utcToLocalInput(eventEndDate) : undefined
 
   const [form, setForm] = useState<SessionFormData>({
     vibe_name: '',
@@ -56,7 +58,21 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
   const [savingContact, setSavingContact] = useState(false)
 
   const handleStartChange = (value: string) => {
-    setForm((prev) => ({ ...prev, vibe_start_time: value }))
+    setForm((prev) => {
+      // Auto-set end time to +1 hour if end is empty
+      let newEnd = prev.vibe_end_time
+      if (!newEnd && value) {
+        const [datePart, timePart] = value.split('T')
+        const [y, m, d] = datePart.split('-').map(Number)
+        const [h, min] = timePart.split(':').map(Number)
+        const endDate = new Date(y, m - 1, d, h + 1, min)
+        const pad = (n: number) => String(n).padStart(2, '0')
+        newEnd = `${endDate.getFullYear()}-${pad(endDate.getMonth() + 1)}-${pad(endDate.getDate())}T${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`
+        // Clamp to event end if needed
+        if (maxTime && newEnd > maxTime) newEnd = maxTime
+      }
+      return { ...prev, vibe_start_time: value, vibe_end_time: newEnd }
+    })
     if (form.vibe_end_time && value > form.vibe_end_time) {
       setTimeError('End must be after start')
     } else {
@@ -192,9 +208,13 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
               }
             />
           </div>
-          {rooms.length > 0 && (
-            <div className="space-y-1.5">
-              <Label>Room</Label>
+          <div className="space-y-1.5">
+            <Label>Room</Label>
+            {!venueId ? (
+              <p className="text-xs text-muted-foreground py-2">Set a venue on the event to assign a room.</p>
+            ) : rooms.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-2">No rooms in this venue yet. Add rooms in the venue page.</p>
+            ) : (
               <Select
                 value={form.vibe_room ?? '__none__'}
                 onValueChange={(value) => {
@@ -219,9 +239,9 @@ export function SessionForm({ eventStartDate, eventEndDate, venueId, onSubmit, o
                   ))}
                 </SelectContent>
               </Select>
-              {overlapError && <p className="text-xs text-destructive">{overlapError}</p>}
-            </div>
-          )}
+            )}
+            {overlapError && <p className="text-xs text-destructive">{overlapError}</p>}
+          </div>
         </div>
 
         <div className="space-y-1.5">

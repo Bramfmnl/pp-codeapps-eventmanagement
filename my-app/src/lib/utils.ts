@@ -5,6 +5,23 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function localInputToUtc(localStr: string | undefined): string | undefined {
+  if (!localStr) return undefined
+  const [datePart, timePart] = localStr.split('T')
+  const [year, month, day] = datePart.split('-').map(Number)
+  const [hour = 0, minute = 0] = (timePart ?? '').split(':').map(Number)
+  return new Date(year, month - 1, day, hour, minute).toISOString()
+}
+
+export function utcToLocalInput(utcStr: string | undefined): string {
+  if (!utcStr) return ''
+  const d = new Date(utcStr)
+  if (isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+
 export function formatDate(date: string | Date | null | undefined): string {
   if (!date) return "—";
   return new Intl.DateTimeFormat(undefined, {

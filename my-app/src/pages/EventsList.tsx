@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Skeleton } from '@/components/ui/skeleton'
 import { useEvents } from '@/hooks/useEvents'
 import type { Vibe_eventsBase } from '@/generated/models/Vibe_eventsModel'
-import { categoryValues } from '@/lib/utils'
+import { categoryValues, localInputToUtc } from '@/lib/utils'
+import { uploadEventImage } from '@/lib/imageService'
 
 export function EventsList() {
   const { events, isLoading, create } = useEvents()
@@ -33,10 +34,20 @@ export function EventsList() {
   const handleCreate = async (data: EventFormData) => {
     setSaving(true)
     try {
-      // Convert vibe_venue GUID to @odata.bind format; let Dataverse auto-assign ownerid etc.
-      const { vibe_venue, ...eventData } = data
+      const { vibe_venue, imageFile, ...eventData } = data
       const payload: Record<string, unknown> = { ...eventData }
+
+      // Convert local datetime strings to UTC ISO for Dataverse
+      if (payload.vibe_start_date) payload.vibe_start_date = localInputToUtc(payload.vibe_start_date as string)
+      if (payload.vibe_end_date) payload.vibe_end_date = localInputToUtc(payload.vibe_end_date as string)
+
+      // Strip empty strings — Dataverse rejects them for some field types
+      for (const key of Object.keys(payload)) {
+        if (payload[key] === '' || payload[key] === undefined) delete payload[key]
+      }
+
       if (vibe_venue) payload['vibe_venue@odata.bind'] = `/vibe_venues(${vibe_venue})`
+
       const result = await create(payload as unknown as Omit<Vibe_eventsBase, 'vibe_eventid'>)
 
       if (!result.success) {
@@ -44,8 +55,20 @@ export function EventsList() {
           ? result.error
           : result.error instanceof Error
             ? result.error.message
-            : 'Failed to create event'
+            : typeof result.error === 'object' && result.error !== null
+              ? JSON.stringify(result.error)
+              : 'Failed to create event'
         throw new Error(message)
+      }
+
+      // Upload image after record is created
+      const newId = (result.data as { vibe_eventid?: string } | undefined)?.vibe_eventid
+      if (imageFile && newId) {
+        try {
+          await uploadEventImage(newId, imageFile)
+        } catch {
+          toast.warning('Event created but image upload failed')
+        }
       }
 
       toast.success('Event created!')

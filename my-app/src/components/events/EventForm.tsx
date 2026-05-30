@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { PlusCircle } from 'lucide-react'
+import { PlusCircle, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -16,7 +16,7 @@ import {
 import type { Vibe_eventsBase } from '@/generated/models/Vibe_eventsModel'
 import type { Vibe_venuesBase } from '@/generated/models/Vibe_venuesModel'
 import { useVenues } from '@/hooks/useVenues'
-import { categoryValues } from '@/lib/utils'
+import { categoryValues, utcToLocalInput } from '@/lib/utils'
 
 export type EventFormData = Pick<
   Vibe_eventsBase,
@@ -25,10 +25,10 @@ export type EventFormData = Pick<
   | 'vibe_start_date'
   | 'vibe_end_date'
   | 'vibe_max_attendees'
-  | 'vibe_image_url'
   | 'vibe_category'
 > & {
   vibe_venue?: string
+  imageFile?: File
 }
 
 interface EventFormProps {
@@ -70,11 +70,11 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
   const [dateError, setDateError] = useState<string | null>(null)
 
   const initialStart = defaultValues?.vibe_start_date
-    ? defaultValues.vibe_start_date.slice(0, 16)
+    ? utcToLocalInput(defaultValues.vibe_start_date)
     : todayAt(9)
 
   const initialEnd = defaultValues?.vibe_end_date
-    ? defaultValues.vibe_end_date.slice(0, 16)
+    ? utcToLocalInput(defaultValues.vibe_end_date)
     : sameDayAt(initialStart, 17)
 
   const [form, setForm] = useState<EventFormData>({
@@ -83,7 +83,6 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
     vibe_start_date: initialStart,
     vibe_end_date: initialEnd,
     vibe_max_attendees: defaultValues?.vibe_max_attendees ?? undefined,
-    vibe_image_url: defaultValues?.vibe_image_url ?? '',
     vibe_category: defaultValues?.vibe_category ?? undefined,
     vibe_venue: defaultValues?.vibe_venue ?? undefined,
   })
@@ -276,13 +275,26 @@ export function EventForm({ defaultValues, onSubmit, onCancel, isLoading }: Even
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="ev-img">Image URL</Label>
-          <Input
-            id="ev-img"
-            placeholder="https://..."
-            value={form.vibe_image_url ?? ''}
-            onChange={(event) => setForm((prev) => ({ ...prev, vibe_image_url: event.target.value }))}
-          />
+          <Label htmlFor="ev-img">Event Photo</Label>
+          <label
+            htmlFor="ev-img"
+            className="flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+          >
+            <Upload className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate text-muted-foreground">
+              {form.imageFile ? form.imageFile.name : 'Upload an image…'}
+            </span>
+            <Input
+              id="ev-img"
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                setForm((prev) => ({ ...prev, imageFile: file ?? undefined }))
+              }}
+            />
+          </label>
         </div>
 
         <div className="flex justify-end gap-2 pt-2">

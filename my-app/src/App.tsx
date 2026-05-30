@@ -30,7 +30,7 @@ function AppRoutes() {
         </Route>
       </Routes>
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
-      <Toaster />
+      <Toaster position="top-right" />
     </>
   )
 }
