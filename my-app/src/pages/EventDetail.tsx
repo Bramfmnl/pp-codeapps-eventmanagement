@@ -79,7 +79,7 @@ export function EventDetail() {
         if (payload[key] === '' || payload[key] === undefined) delete payload[key]
       }
 
-      if (vibe_venue) payload['vibe_venue@odata.bind'] = `/vibe_venues(${vibe_venue})`
+      if (vibe_venue) payload['vibe_Venue@odata.bind'] = `/vibe_venues(${vibe_venue})`
 
       const result = await update(id, payload as unknown as Partial<Omit<Vibe_eventsBase, 'vibe_eventid'>>)
       if (!result.success) {

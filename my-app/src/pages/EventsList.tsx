@@ -46,7 +46,7 @@ export function EventsList() {
         if (payload[key] === '' || payload[key] === undefined) delete payload[key]
       }
 
-      if (vibe_venue) payload['vibe_venue@odata.bind'] = `/vibe_venues(${vibe_venue})`
+      if (vibe_venue) payload['vibe_Venue@odata.bind'] = `/vibe_venues(${vibe_venue})`
 
       const result = await create(payload as unknown as Omit<Vibe_eventsBase, 'vibe_eventid'>)
 
