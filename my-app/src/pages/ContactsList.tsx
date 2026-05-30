@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/table'
 import type { ContactsBase } from '@/generated/models/ContactsModel'
 import { useContacts } from '@/hooks/useContacts'
+import { useRegistrations } from '@/hooks/useRegistrations'
 import { useViewConfig } from '@/hooks/useViewConfig'
 
 const availableColumns = [
@@ -29,16 +30,35 @@ const availableColumns = [
   { key: 'phone', label: 'Phone' },
   { key: 'jobtitle', label: 'Job Title' },
   { key: 'company', label: 'Company' },
+  { key: 'registrations', label: 'Regs' },
+  { key: 'checkedin', label: 'Checked In' },
 ]
 
 export function ContactsList() {
   const navigate = useNavigate()
   const { contacts, isLoading, create } = useContacts()
+  const { registrations } = useRegistrations()
   const [search, setSearch] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ firstname: '', lastname: '', email: '', phone: '' })
   const { mode, columns, handleModeChange, handleColumnsChange } = useViewConfig('contacts', 'grid', availableColumns)
+
+  const regCounts = useMemo(() => {
+    const map = new Map<string, { total: number; checkedIn: number }>()
+
+    for (const registration of registrations) {
+      if (registration._vibe_contact_value) {
+        const existing = map.get(registration._vibe_contact_value) ?? { total: 0, checkedIn: 0 }
+        map.set(registration._vibe_contact_value, {
+          total: existing.total + 1,
+          checkedIn: existing.checkedIn + (registration.vibe_checked_in_on ? 1 : 0),
+        })
+      }
+    }
+
+    return map
+  }, [registrations])
 
   const filtered = useMemo(() => {
     const normalizedSearch = search.toLowerCase()
@@ -123,9 +143,18 @@ export function ContactsList() {
           <EmptyState icon={<Users className="size-10" />} title="No contacts found" />
         ) : mode === 'grid' ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((contact) => (
-              <ContactCard key={contact.contactid} contact={contact} />
-            ))}
+            {filtered.map((contact) => {
+              const counts = contact.contactid ? regCounts.get(contact.contactid) : undefined
+
+              return (
+                <ContactCard
+                  key={contact.contactid}
+                  contact={contact}
+                  regCount={counts?.total}
+                  checkedInCount={counts?.checkedIn}
+                />
+              )
+            })}
           </div>
         ) : (
           <div className="rounded-lg border">
@@ -137,11 +166,14 @@ export function ContactsList() {
                   {enabledColumns.has('phone') && <TableHead className="px-4">Phone</TableHead>}
                   {enabledColumns.has('jobtitle') && <TableHead className="px-4">Job Title</TableHead>}
                   {enabledColumns.has('company') && <TableHead className="px-4">Company</TableHead>}
+                  {enabledColumns.has('registrations') && <TableHead className="px-4">Regs</TableHead>}
+                  {enabledColumns.has('checkedin') && <TableHead className="px-4">Checked In</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((contact) => {
                   const displayName = contact.fullname ?? (`${contact.firstname ?? ''} ${contact.lastname ?? ''}`.trim() || 'Unnamed Contact')
+                  const counts = contact.contactid ? regCounts.get(contact.contactid) : undefined
 
                   return (
                     <TableRow
@@ -154,6 +186,8 @@ export function ContactsList() {
                       {enabledColumns.has('phone') && <TableCell className="px-4">{contact.telephone1 ?? '—'}</TableCell>}
                       {enabledColumns.has('jobtitle') && <TableCell className="px-4">{contact.jobtitle ?? '—'}</TableCell>}
                       {enabledColumns.has('company') && <TableCell className="px-4">{contact.company ?? '—'}</TableCell>}
+                      {enabledColumns.has('registrations') && <TableCell className="px-4">{counts?.total ?? 0}</TableCell>}
+                      {enabledColumns.has('checkedin') && <TableCell className="px-4">{counts?.checkedIn ?? 0}</TableCell>}
                     </TableRow>
                   )
                 })}

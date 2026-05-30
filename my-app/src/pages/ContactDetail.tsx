@@ -1,16 +1,31 @@
-import { ArrowLeft, Briefcase, Mail, Pencil, Phone } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, Briefcase, CheckCircle2, Circle, Mail, Pencil, Phone } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/shared/PageTransition'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ContactsBase } from '@/generated/models/ContactsModel'
+import { useContactActivity } from '@/hooks/useContactActivity'
 import { useContact } from '@/hooks/useContacts'
+import { useEvents } from '@/hooks/useEvents'
+import { useSessions } from '@/hooks/useSessions'
+import { formatDateTime } from '@/lib/utils'
 
 interface ContactFormState {
   firstname: string
@@ -30,13 +45,36 @@ const emptyForm = (): ContactFormState => ({
   company: '',
 })
 
+function CheckInStatus({ checkedInOn }: { checkedInOn?: string }) {
+  return checkedInOn ? (
+    <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+      <CheckCircle2 className="size-4 shrink-0" />
+      <div>
+        <p className="font-medium">Checked in</p>
+        <p className="text-xs text-muted-foreground">{formatDateTime(checkedInOn)}</p>
+      </div>
+    </div>
+  ) : (
+    <div className="flex items-center gap-2 text-muted-foreground">
+      <Circle className="size-4 shrink-0" />
+      <span>Not checked in</span>
+    </div>
+  )
+}
+
 export function ContactDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { contact, isLoading, update } = useContact(id)
+  const { registrations, sessionAttendances, counts, isLoading: isActivityLoading, error: activityError } = useContactActivity(id)
+  const { events } = useEvents()
+  const { sessions } = useSessions()
   const [editOpen, setEditOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState<ContactFormState>(emptyForm())
+
+  const eventMap = useMemo(() => new Map(events.map((event) => [event.vibe_eventid, event])), [events])
+  const sessionMap = useMemo(() => new Map(sessions.map((session) => [session.vibe_sessionid, session])), [sessions])
 
   const openEdit = () => {
     if (!contact) return
@@ -117,42 +155,178 @@ export function ContactDetail() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
-          <Avatar className="size-16">
-            <AvatarImage src={contact.entityimage_url} />
-            <AvatarFallback className="text-lg">{initials}</AvatarFallback>
-          </Avatar>
-          <div>
-            <p className="text-xl font-semibold">{displayName}</p>
-            {contact.jobtitle && <p className="text-muted-foreground">{contact.jobtitle}</p>}
-            {contact.company && <p className="text-sm text-muted-foreground">{contact.company}</p>}
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-sm text-muted-foreground">Events Registered</p>
+              <p className="mt-1 text-2xl font-semibold">{counts.totalRegistrations}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-sm text-muted-foreground">Events Checked In</p>
+              <p className="mt-1 text-2xl font-semibold">{counts.checkedInRegistrations}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-sm text-muted-foreground">Sessions Registered</p>
+              <p className="mt-1 text-2xl font-semibold">{counts.totalSessionAttendances}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-sm text-muted-foreground">Sessions Checked In</p>
+              <p className="mt-1 text-2xl font-semibold">{counts.checkedInSessionAttendances}</p>
+            </CardContent>
+          </Card>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          {contact.emailaddress1 && (
-            <div className="flex items-center gap-2 text-sm">
-              <Mail className="size-4 shrink-0 text-muted-foreground" />
-              <a href={`mailto:${contact.emailaddress1}`} className="text-primary hover:underline">
-                {contact.emailaddress1}
-              </a>
+        <Tabs defaultValue="overview" className="space-y-4">
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="registrations" className="gap-2">
+              <span>Registrations</span>
+              <Badge variant="secondary">{counts.totalRegistrations}</Badge>
+            </TabsTrigger>
+            <TabsTrigger value="sessions" className="gap-2">
+              <span>Sessions</span>
+              <Badge variant="secondary">{counts.totalSessionAttendances}</Badge>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-6">
+            <div className="flex items-center gap-4">
+              <Avatar className="size-16">
+                <AvatarImage src={contact.entityimage_url} />
+                <AvatarFallback className="text-lg">{initials}</AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="text-xl font-semibold">{displayName}</p>
+                {contact.jobtitle && <p className="text-muted-foreground">{contact.jobtitle}</p>}
+                {contact.company && <p className="text-sm text-muted-foreground">{contact.company}</p>}
+              </div>
             </div>
-          )}
-          {contact.telephone1 && (
-            <div className="flex items-center gap-2 text-sm">
-              <Phone className="size-4 shrink-0 text-muted-foreground" />
-              <a href={`tel:${contact.telephone1}`} className="hover:underline">
-                {contact.telephone1}
-              </a>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {contact.emailaddress1 && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Mail className="size-4 shrink-0 text-muted-foreground" />
+                  <a href={`mailto:${contact.emailaddress1}`} className="text-primary hover:underline">
+                    {contact.emailaddress1}
+                  </a>
+                </div>
+              )}
+              {contact.telephone1 && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Phone className="size-4 shrink-0 text-muted-foreground" />
+                  <a href={`tel:${contact.telephone1}`} className="hover:underline">
+                    {contact.telephone1}
+                  </a>
+                </div>
+              )}
+              {contact.company && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Briefcase className="size-4 shrink-0 text-muted-foreground" />
+                  <span>{contact.company}</span>
+                </div>
+              )}
             </div>
-          )}
-          {contact.company && (
-            <div className="flex items-center gap-2 text-sm">
-              <Briefcase className="size-4 shrink-0 text-muted-foreground" />
-              <span>{contact.company}</span>
-            </div>
-          )}
-        </div>
+          </TabsContent>
+
+          <TabsContent value="registrations" className="space-y-4">
+            {isActivityLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : activityError ? (
+              <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+                {activityError}
+              </div>
+            ) : registrations.length === 0 ? (
+              <div className="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
+                No registrations found for this contact.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Event</TableHead>
+                      <TableHead>Registered On</TableHead>
+                      <TableHead>Check-in Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {registrations.map((registration) => {
+                      const eventName = registration._vibe_event_value
+                        ? eventMap.get(registration._vibe_event_value)?.vibe_name
+                        : undefined
+
+                      return (
+                        <TableRow key={registration.vibe_registrationid}>
+                          <TableCell className="font-medium">{eventName ?? registration.vibe_name ?? '—'}</TableCell>
+                          <TableCell>{formatDateTime(registration.vibe_registration_date)}</TableCell>
+                          <TableCell>
+                            <CheckInStatus checkedInOn={registration.vibe_checked_in_on} />
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="sessions" className="space-y-4">
+            {isActivityLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : activityError ? (
+              <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+                {activityError}
+              </div>
+            ) : sessionAttendances.length === 0 ? (
+              <div className="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
+                No session attendances found for this contact.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Session</TableHead>
+                      <TableHead>Event</TableHead>
+                      <TableHead>Check-in Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sessionAttendances.map((attendance) => {
+                      const session = attendance._vibe_session_value ? sessionMap.get(attendance._vibe_session_value) : undefined
+                      const eventName = session?._vibe_event_value ? eventMap.get(session._vibe_event_value)?.vibe_name : undefined
+
+                      return (
+                        <TableRow key={attendance.vibe_sessionattendanceid}>
+                          <TableCell className="font-medium">{session?.vibe_title ?? session?.vibe_name ?? attendance.vibe_name ?? '—'}</TableCell>
+                          <TableCell>{eventName ?? '—'}</TableCell>
+                          <TableCell>
+                            <CheckInStatus checkedInOn={attendance.vibe_checked_in_on} />
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>

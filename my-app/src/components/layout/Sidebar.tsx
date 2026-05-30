@@ -1,22 +1,13 @@
-import { Calendar, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, MapPin, QrCode, Ticket, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
+import { navItems } from './navConfig'
 
 interface SidebarProps {
   sidebarOpen: boolean
   onToggle: () => void
 }
-
-const navItems = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/events', label: 'Events', icon: Calendar },
-  { to: '/sessions', label: 'Sessions', icon: ClipboardList },
-  { to: '/registrations', label: 'Registrations', icon: Ticket },
-  { to: '/attendances', label: 'Attendances', icon: QrCode },
-  { to: '/venues', label: 'Venues', icon: MapPin },
-  { to: '/contacts', label: 'Contacts', icon: Users },
-]
 
 export function Sidebar({ sidebarOpen, onToggle }: SidebarProps) {
   const location = useLocation()
@@ -25,7 +16,7 @@ export function Sidebar({ sidebarOpen, onToggle }: SidebarProps) {
     <motion.aside
       animate={{ width: sidebarOpen ? 260 : 64 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="flex h-screen shrink-0 flex-col overflow-hidden bg-slate-900 text-slate-100 dark:bg-slate-950"
+      className="hidden h-screen shrink-0 flex-col overflow-hidden bg-slate-900 text-slate-100 dark:bg-slate-950 md:flex"
     >
       <div className="flex h-14 items-center px-3">
         <Link to="/" className={cn('flex items-center gap-3 overflow-hidden', !sidebarOpen && 'justify-center')}>

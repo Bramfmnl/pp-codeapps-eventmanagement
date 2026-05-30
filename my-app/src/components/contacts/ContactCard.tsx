@@ -1,14 +1,17 @@
 import { Briefcase, Mail, Phone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { Contacts } from '@/generated/models/ContactsModel'
 
 interface ContactCardProps {
   contact: Contacts
+  regCount?: number
+  checkedInCount?: number
 }
 
-export function ContactCard({ contact }: ContactCardProps) {
+export function ContactCard({ contact, regCount, checkedInCount }: ContactCardProps) {
   const displayName = contact.fullname ?? `${contact.firstname ?? ''} ${contact.lastname ?? ''}`.trim()
   const initials = ((contact.firstname?.[0] ?? '') + (contact.lastname?.[0] ?? '')).toUpperCase() || 'C'
 
@@ -44,6 +47,13 @@ export function ContactCard({ contact }: ContactCardProps) {
             <div className="flex items-center gap-1.5">
               <Briefcase className="size-3.5 shrink-0" />
               <span className="truncate">{contact.company}</span>
+            </div>
+          )}
+          {regCount && regCount > 0 && (
+            <div className="pt-2">
+              <Badge variant="secondary" className="max-w-full text-xs font-normal">
+                <span className="truncate">🎟 {regCount} registrations · ✓ {checkedInCount ?? 0} checked in</span>
+              </Badge>
             </div>
           )}
         </CardContent>
