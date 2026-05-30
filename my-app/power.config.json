@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "appId": "89b0a770-c22d-4d7a-8264-020b403667b1",
+  "appDisplayName": "Event Management",
+  "region": "prod",
+  "environmentId": "2e922e8b-0f15-e4cf-8897-f4febef6e040",
+  "description": " ",
+  "buildPath": "./dist",
+  "buildEntryPoint": "index.html",
+  "localAppUrl": "http://localhost:3000",
+  "logoPath": "Default",
+  "connectionReferences": {},
+  "databaseReferences": {
+    "default.cds": {
+      "dataSources": {
+        "venues": {
+          "entitySetName": "vibe_venues",
+          "logicalName": "vibe_venue"
+        },
+        "rooms": {
+          "entitySetName": "vibe_rooms",
+          "logicalName": "vibe_room"
+        },
+        "events": {
+          "entitySetName": "vibe_events",
+          "logicalName": "vibe_event"
+        },
+        "sessions": {
+          "entitySetName": "vibe_sessions",
+          "logicalName": "vibe_session"
+        },
+        "registrations": {
+          "entitySetName": "vibe_registrations",
+          "logicalName": "vibe_registration"
+        },
+        "sessionattendances": {
+          "entitySetName": "vibe_sessionattendances",
+          "logicalName": "vibe_sessionattendance"
+        },
+        "contacts": {
+          "entitySetName": "contacts",
+          "logicalName": "contact"
+        }
+      },
+      "environmentVariableName": ""
+    }
+  }
+}
